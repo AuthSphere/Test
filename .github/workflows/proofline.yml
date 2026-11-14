@@ -1,0 +1,30 @@
+name: Proofline Pre-Deploy Check
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+jobs:
+  proofline-audit:
+    name: Run Proofline Review Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (Node 22+)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Check Proofline Reviews
+        env:
+          PROOFLINE_TOKEN: ${{ secrets.PROOFLINE_TOKEN }}
+          PROOFLINE_ORGANIZATION_ID: ${{ secrets.PROOFLINE_ORGANIZATION_ID }}
+        run: node scripts/proofline-check.js
