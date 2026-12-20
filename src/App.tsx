@@ -7,7 +7,7 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import AuthSphere, { AuthError } from "@authspherejs/sdk";
+import AuthSphere, { AuthError } from "@authsphere/sdk";
 import {
   LogOut,
   CheckCircle2,

@@ -11,7 +11,7 @@
     "proofline:list": "node --env-file=.env scripts/proofline-check.js --list"
   },
   "dependencies": {
-    "@authspherejs/sdk": "^1.1.5",
+    "@authsphere/sdk": "^1.1.5",
     "@proofline/sdk": "^5.6.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
