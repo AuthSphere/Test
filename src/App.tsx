@@ -7,7 +7,8 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
-import AuthSphere, { AuthError } from "@authsphere/sdk";
+import AuthSphere, { AuthError, type Provider } from "@authsphere/sdk";
+import { AuthSphereProvider, useAuth } from "@authsphere/sdk/react";
 import {
   LogOut,
   CheckCircle2,
@@ -21,15 +22,23 @@ import {
 import { Button, Input, Card, AuthLayout, ThemeToggle } from "./components/UI";
 import { buildQueryPath, isSafeHttpUrl } from "./lib/url";
 
+const DEFAULT_BASE_URL = "https://authsphere-backend.madhavsemwal9.workers.dev";
+const AUTHSPHERE_BASE_URL = (
+  import.meta.env.VITE_AUTHSPHERE_BASE_URL || DEFAULT_BASE_URL
+).replace(/\/+$/, "");
+const PUBLIC_KEY = import.meta.env.VITE_AUTHSPHERE_PUBLIC_KEY || "";
+const PROJECT_ID = import.meta.env.VITE_AUTHSPHERE_PROJECT_ID || "";
+const IS_CONFIGURED = Boolean(PUBLIC_KEY && PROJECT_ID);
+
 // --- Init ---
 AuthSphere.initAuth({
-  publicKey: import.meta.env.VITE_AUTHSPHERE_PUBLIC_KEY,
-  projectId: import.meta.env.VITE_AUTHSPHERE_PROJECT_ID,
+  publicKey: PUBLIC_KEY,
+  projectId: PROJECT_ID,
   redirectUri: window.location.origin + "/callback",
-  baseUrl: import.meta.env.VITE_AUTHSPHERE_BASE_URL || "http://localhost:8000",
+  baseUrl: AUTHSPHERE_BASE_URL,
 });
 
-// --- Icons (inline, no external hotlinks) ---
+// --- Provider Icons (inline SVG, no external hotlinks) ---
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
     <path
@@ -72,6 +81,54 @@ const DiscordIcon = () => (
     <path d="M20.32 4.37a19.8 19.8 0 0 0-4.9-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.48 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.22-1.99a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.36 1.22 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.17-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z" />
   </svg>
 );
+
+const LinkedInIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="#0A66C2" aria-hidden="true">
+    <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0Z" />
+  </svg>
+);
+
+const GitLabIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="#FC6D26" aria-hidden="true">
+    <path d="m23.546 10.93-1.42-4.37L19.31.86a.74.74 0 0 0-1.41 0l-2.61 8.03H8.71L6.1.86a.74.74 0 0 0-1.41 0L1.874 6.56l-1.42 4.37a1.52 1.52 0 0 0 .55 1.7L12 20.61l10.996-7.98a1.52 1.52 0 0 0 .55-1.7Z" />
+  </svg>
+);
+
+const TwitchIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="#9146FF" aria-hidden="true">
+    <path d="M11.57 4.71h1.72v5.15h-1.72V4.71Zm4.72 0H18v5.15h-1.71V4.71ZM6 0 1.71 4.29v15.42h5.15V24l4.28-4.29h3.43L22.29 12V0H6Zm14.57 11.14-3.43 3.43h-3.43l-3 3v-3H6.86V1.71h13.71v9.43Z" />
+  </svg>
+);
+
+const BitbucketIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="#0052CC" aria-hidden="true">
+    <path d="M.78 1.65A.77.77 0 0 0 0 2.55l3.28 19.6a1.05 1.05 0 0 0 1.02.85h15.56a.77.77 0 0 0 .77-.64L23.99 2.55a.77.77 0 0 0-.77-.9H.78Zm13.7 13.38H9.57l-1.32-6.9h7.56l-1.33 6.9Z" />
+  </svg>
+);
+
+const MicrosoftIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden="true">
+    <path fill="#F25022" d="M1 1h10.5v10.5H1z" />
+    <path fill="#7FBA00" d="M12.5 1H23v10.5H12.5z" />
+    <path fill="#00A4EF" d="M1 12.5h10.5V23H1z" />
+    <path fill="#FFB900" d="M12.5 12.5H23V23H12.5z" />
+  </svg>
+);
+
+const OAUTH_PROVIDERS: {
+  id: Exclude<Provider, "local">;
+  label: string;
+  Icon: React.FC;
+}[] = [
+  { id: "google", label: "Google", Icon: GoogleIcon },
+  { id: "github", label: "GitHub", Icon: GitHubIcon },
+  { id: "discord", label: "Discord", Icon: DiscordIcon },
+  { id: "gitlab", label: "GitLab", Icon: GitLabIcon },
+  { id: "linkedin", label: "LinkedIn", Icon: LinkedInIcon },
+  { id: "microsoft", label: "Microsoft", Icon: MicrosoftIcon },
+  { id: "twitch", label: "Twitch", Icon: TwitchIcon },
+  { id: "bitbucket", label: "Bitbucket", Icon: BitbucketIcon },
+];
 
 // --- Pages ---
 const Callback = () => {
@@ -131,6 +188,17 @@ const Callback = () => {
   return <AuthLayout title="Authenticating..." />;
 };
 
+const ConfigWarning = () =>
+  !IS_CONFIGURED ? (
+    <div className="p-3 mb-4 text-xs font-medium text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 rounded-lg flex items-start gap-2">
+      <AlertCircle size={14} className="shrink-0 mt-0.5" />
+      <span>
+        Missing <code>VITE_AUTHSPHERE_PUBLIC_KEY</code> or{" "}
+        <code>VITE_AUTHSPHERE_PROJECT_ID</code> in <code>.env</code>.
+      </span>
+    </div>
+  ) : null;
+
 const Login = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -168,14 +236,22 @@ const Login = () => {
     }
   };
 
+  const startOAuth = (provider: Exclude<Provider, "local">) => {
+    setError("");
+    AuthSphere.redirectToLogin(provider).catch((err) => {
+      setError(err instanceof Error ? err.message : "OAuth redirect failed");
+    });
+  };
+
   return (
     <AuthLayout title="Sign In" subtitle="Enter your credentials to continue">
       <Card>
+        <ConfigWarning />
         <form onSubmit={submit} className="space-y-1">
           {error && (
             <div className="p-3 mb-4 text-xs font-medium text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400 rounded-lg flex items-center gap-2">
-              <AlertCircle size={14} />
-              {error}
+              <AlertCircle size={14} className="shrink-0" />
+              <span>{error}</span>
             </div>
           )}
           <Input
@@ -200,35 +276,24 @@ const Login = () => {
         <div className="relative my-6 text-center">
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t border-zinc-100 dark:border-zinc-800" />
           <span className="relative px-3 bg-white text-[10px] uppercase tracking-widest text-zinc-400 font-bold dark:bg-zinc-900">
-            Or
+            Or continue with
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <Button
-            variant="outline"
-            onClick={() => AuthSphere.redirectToLogin("google")}
-            className="w-full h-11"
-            aria-label="Sign in with Google"
-          >
-            <GoogleIcon />
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => AuthSphere.redirectToLogin("github")}
-            className="w-full h-11"
-            aria-label="Sign in with GitHub"
-          >
-            <GitHubIcon />
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => AuthSphere.redirectToLogin("discord")}
-            className="w-full h-11"
-            aria-label="Sign in with Discord"
-          >
-            <DiscordIcon />
-          </Button>
+        <div className="grid grid-cols-4 gap-2.5">
+          {OAUTH_PROVIDERS.map(({ id, label, Icon }) => (
+            <Button
+              key={id}
+              type="button"
+              variant="outline"
+              onClick={() => startOAuth(id)}
+              className="w-full h-11"
+              title={`Sign in with ${label}`}
+              aria-label={`Sign in with ${label}`}
+            >
+              <Icon />
+            </Button>
+          ))}
         </div>
 
         <p className="mt-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
@@ -278,11 +343,12 @@ const SignUp = () => {
   return (
     <AuthLayout title="Create Account" subtitle="Join AuthSphere Test today">
       <Card>
+        <ConfigWarning />
         <form onSubmit={submit}>
           {error && (
-            <div className="p-3 mb-4 text-xs font-medium text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400 rounded-lg">
-              <AlertCircle size={14} className="inline mr-2" />
-              {error}
+            <div className="p-3 mb-4 text-xs font-medium text-red-600 bg-red-50 dark:bg-red-950/30 dark:text-red-400 rounded-lg flex items-center gap-2">
+              <AlertCircle size={14} className="shrink-0" />
+              <span>{error}</span>
             </div>
           )}
           <Input
@@ -328,8 +394,17 @@ const VerifyOTP = () => {
   const sdkReq = params.get("sdk_request");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const refs = useRef<(HTMLInputElement | null)[]>([]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   if (!email) {
     return (
@@ -354,9 +429,55 @@ const VerifyOTP = () => {
     if (digit && idx < 5) refs.current[idx + 1]?.focus();
   };
 
+  const handlePaste = (
+    idx: number,
+    e: React.ClipboardEvent<HTMLInputElement>,
+  ) => {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
+    if (!pasted) return;
+    e.preventDefault();
+    const next = [...otp];
+    let filled = 0;
+    for (let i = 0; i < pasted.length && idx + i < 6; i++) {
+      next[idx + i] = pasted[i];
+      filled += 1;
+    }
+    setOtp(next);
+    refs.current[Math.min(5, idx + filled)]?.focus();
+  };
+
+  const handleKeyDown = (
+    idx: number,
+    e: React.KeyboardEvent<HTMLInputElement>,
+  ) => {
+    if (e.key === "Backspace" && !otp[idx] && idx > 0) {
+      refs.current[idx - 1]?.focus();
+    }
+  };
+
+  const handleResend = async () => {
+    setError("");
+    setNotice("");
+    setResending(true);
+    try {
+      await AuthSphere.resendVerification(email, sdkReq ?? undefined);
+      setNotice("A new verification code has been sent.");
+      setCooldown(30);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to resend verification code",
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
     try {
       const res = await AuthSphere.verifyOTP({
@@ -409,11 +530,18 @@ const VerifyOTP = () => {
                 aria-label={`OTP digit ${i + 1}`}
                 value={d}
                 onChange={(e) => handleInput(i, e.target.value)}
+                onPaste={(e) => handlePaste(i, e)}
+                onKeyDown={(e) => handleKeyDown(i, e)}
                 className="w-12 h-14 text-center text-xl font-bold border border-zinc-200 rounded-lg focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 outline-none transition-all dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-100"
               />
             ))}
           </div>
           {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
+          {notice && (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+              {notice}
+            </p>
+          )}
           <Button
             type="submit"
             className="w-full"
@@ -421,6 +549,19 @@ const VerifyOTP = () => {
             disabled={otp.includes("")}
           >
             Verify
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full text-zinc-500"
+            loading={resending}
+            disabled={cooldown > 0}
+            onClick={handleResend}
+          >
+            {cooldown > 0
+              ? `Resend code in ${cooldown}s`
+              : "Resend verification code"}
           </Button>
         </form>
       </Card>
@@ -434,32 +575,12 @@ interface CheckResult {
   detail: string;
 }
 
-const Dashboard = () => {
+const DashboardInner = () => {
   const navigate = useNavigate();
-  const [checking, setChecking] = useState(true);
-  const [authenticated, setAuthenticated] = useState(false);
+  const { user, isAuthenticated, isLoading, refreshSession, logout } =
+    useAuth();
   const [checks, setChecks] = useState<CheckResult[]>([]);
   const [runningChecks, setRunningChecks] = useState(false);
-
-  const user = AuthSphere.getUser();
-
-  useEffect(() => {
-    let active = true;
-    AuthSphere.ensureAuthenticated()
-      .then((valid) => {
-        if (!active) return;
-        setAuthenticated(valid);
-        setChecking(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setAuthenticated(false);
-        setChecking(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const runIntegrityChecks = async () => {
     setRunningChecks(true);
@@ -478,6 +599,12 @@ const Dashboard = () => {
       detail: AuthSphere.isAuthenticated() ? "Valid session" : "Expired/invalid",
     });
 
+    results.push({
+      name: "useAuth() React context",
+      ok: Boolean(isAuthenticated && user?.email),
+      detail: user?.email ? `Synced (${user.email})` : "Not loaded",
+    });
+
     try {
       const valid = await AuthSphere.ensureAuthenticated();
       results.push({
@@ -494,20 +621,38 @@ const Dashboard = () => {
     }
 
     try {
-      const baseUrl = (
-        import.meta.env.VITE_AUTHSPHERE_BASE_URL || "http://localhost:8000"
-      ).replace(/\/+$/, "");
-      const res = await AuthSphere.fetchWithAuth(`${baseUrl}/health`);
+      const res = await AuthSphere.fetchWithAuth(
+        buildQueryPath(`${AUTHSPHERE_BASE_URL}/sdk/userinfo`, {
+          public_key: PUBLIC_KEY,
+        }),
+      );
+      const body = await res.json().catch(() => null);
+      const matchesEmail = body?.data?.email && body.data.email === user?.email;
       results.push({
-        name: "fetchWithAuth('/health')",
-        ok: res.ok,
-        detail: `HTTP ${res.status}`,
+        name: "fetchWithAuth('/sdk/userinfo')",
+        ok: Boolean(res.ok && matchesEmail),
+        detail: `HTTP ${res.status}${matchesEmail ? ` · ${body.data.email}` : ""}`,
       });
     } catch (err) {
       results.push({
-        name: "fetchWithAuth('/health')",
+        name: "fetchWithAuth('/sdk/userinfo')",
         ok: false,
         detail: err instanceof Error ? err.message : "Request failed",
+      });
+    }
+
+    try {
+      await refreshSession();
+      results.push({
+        name: "useAuth().refreshSession()",
+        ok: Boolean(AuthSphere.getToken()),
+        detail: "Session state refreshed",
+      });
+    } catch (err) {
+      results.push({
+        name: "useAuth().refreshSession()",
+        ok: false,
+        detail: err instanceof Error ? err.message : "Failed",
       });
     }
 
@@ -515,18 +660,18 @@ const Dashboard = () => {
     setRunningChecks(false);
   };
 
-  if (checking) {
+  if (isLoading) {
     return <AuthLayout title="Verifying session..." />;
   }
 
-  if (!authenticated || !user) {
+  if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
 
   const initial = user.username?.charAt(0)?.toUpperCase() || "?";
 
   const handleLogout = async () => {
-    await AuthSphere.logout();
+    await logout();
     navigate("/login", { replace: true });
   };
 
@@ -584,7 +729,7 @@ const Dashboard = () => {
               </div>
             </Card>
             <a
-              href="https://github.com/AuthSphere/Docs"
+              href="https://authsphere.pages.dev/docs"
               target="_blank"
               rel="noreferrer"
               className="block"
@@ -628,22 +773,22 @@ const Dashboard = () => {
             {checks.length === 0 ? (
               <p className="text-xs text-zinc-400">
                 Run live checks for token presence, expiry,{" "}
-                <code>ensureAuthenticated()</code>, and{" "}
-                <code>fetchWithAuth()</code>.
+                <code>useAuth()</code>, <code>ensureAuthenticated()</code>, and{" "}
+                <code>fetchWithAuth('/sdk/userinfo')</code>.
               </p>
             ) : (
               <ul className="space-y-2 text-xs">
                 {checks.map((c) => (
                   <li
                     key={c.name}
-                    className="flex items-center justify-between p-2 rounded border border-zinc-100 dark:border-zinc-800"
+                    className="flex items-center justify-between gap-3 p-2 rounded border border-zinc-100 dark:border-zinc-800"
                   >
                     <span className="font-mono font-medium">{c.name}</span>
                     <span
                       className={
                         c.ok
-                          ? "text-emerald-600 dark:text-emerald-400 font-semibold"
-                          : "text-red-600 dark:text-red-400 font-semibold"
+                          ? "text-emerald-600 dark:text-emerald-400 font-semibold text-right"
+                          : "text-red-600 dark:text-red-400 font-semibold text-right"
                       }
                     >
                       {c.ok ? "PASS" : "FAIL"} · {c.detail}
@@ -658,6 +803,12 @@ const Dashboard = () => {
     </div>
   );
 };
+
+const Dashboard = () => (
+  <AuthSphereProvider>
+    <DashboardInner />
+  </AuthSphereProvider>
+);
 
 export default function App() {
   return (
