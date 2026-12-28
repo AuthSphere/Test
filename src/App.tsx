@@ -422,20 +422,28 @@ const VerifyOTP = () => {
   }
 
   const handleInput = (idx: number, val: string) => {
-    const digits = val.replace(/\D/g, "");
-    if (digits.length > 1) {
-      const next = [...otp];
-      for (let i = 0; i < 6 && idx + i < 6; i++) {
-        next[idx + i] = digits[i] || next[idx + i];
-      }
-      setOtp(next);
-      refs.current[Math.min(5, idx + digits.length)]?.focus();
-      return;
-    }
+    const digit = val.replace(/\D/g, "").slice(-1);
     const n = [...otp];
-    n[idx] = digits.slice(-1);
+    n[idx] = digit;
     setOtp(n);
-    if (n[idx] && idx < 5) refs.current[idx + 1]?.focus();
+    if (digit && idx < 5) refs.current[idx + 1]?.focus();
+  };
+
+  const handlePaste = (
+    idx: number,
+    e: React.ClipboardEvent<HTMLInputElement>,
+  ) => {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
+    if (!pasted) return;
+    e.preventDefault();
+    const next = [...otp];
+    let filled = 0;
+    for (let i = 0; i < pasted.length && idx + i < 6; i++) {
+      next[idx + i] = pasted[i];
+      filled += 1;
+    }
+    setOtp(next);
+    refs.current[Math.min(5, idx + filled)]?.focus();
   };
 
   const handleKeyDown = (
@@ -518,10 +526,11 @@ const VerifyOTP = () => {
                   refs.current[i] = el;
                 }}
                 inputMode="numeric"
-                maxLength={6}
+                maxLength={1}
                 aria-label={`OTP digit ${i + 1}`}
                 value={d}
                 onChange={(e) => handleInput(i, e.target.value)}
+                onPaste={(e) => handlePaste(i, e)}
                 onKeyDown={(e) => handleKeyDown(i, e)}
                 className="w-12 h-14 text-center text-xl font-bold border border-zinc-200 rounded-lg focus:border-zinc-900 focus:ring-4 focus:ring-zinc-900/5 outline-none transition-all dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-100 dark:focus:border-zinc-100"
               />
